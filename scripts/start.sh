@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
+
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(dirname "$SCRIPT_DIR")"
 ENV_FILE="$PROJECT_ROOT/.env"
@@ -67,14 +68,22 @@ for i in $(seq 1 30); do
     sleep 1
 done
 
-echo "[5/5] Building application image '${IMAGE_FULL}' and testing DB connectivity..."
+
+echo "[5/5] Building application image '${IMAGE_FULL}' and running SIS CLI..."
 docker build -t "$IMAGE_FULL" "$PROJECT_ROOT"
+
+if [[ "$#" -gt 0 ]]; then
+    APP_ARGS=("$@")
+else
+    APP_ARGS=("ping")
+fi
+
 docker run --rm \
     --network "$DOCKER_NETWORK" \
     -e DB_HOST="$DB_CONTAINER" \
     -e POSTGRES_DB="$POSTGRES_DB" \
     -e POSTGRES_USER="$POSTGRES_USER" \
     -e POSTGRES_PASSWORD="$POSTGRES_PASSWORD" \
-    "$IMAGE_FULL"
+    "$IMAGE_FULL" "${APP_ARGS[@]}"
 
 echo "[DONE] Environment started and verified successfully."
