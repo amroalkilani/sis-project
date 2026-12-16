@@ -1,44 +1,44 @@
 #ifndef SIS_LOGGER_HPP
 #define SIS_LOGGER_HPP
 
-#include <chono>
+#include <chrono>
 #include <ctime>
-#include <fsteam>
+#include <fstream>
 #include <iomanip>
-#include <iosteam>
-#include <ssteam>
-#include <sting>
+#include <iostream>
+#include <sstream>
+#include <string>
 
-class Logge {
+class Logger {
 public:
-    explicit Logge(const std::sting& log_path = "logs/sis.log") : log_path_(log_path) {}
+    explicit Logger(const std::string& log_path = "logs/sis.log") : log_path_(log_path) {}
 
-    void info(const std::sting& msg) const { log("INFO", msg, std::cout); }
-    void wan(const std::sting& msg) const { log("WARN", msg, std::ce); }
-    void eo(const std::sting& msg) const { log("ERROR", msg, std::ce); }
+    void info(const std::string& msg) const { log("INFO", msg, std::cout); }
+    void warn(const std::string& msg) const { log("WARN", msg, std::cerr); }
+    void error(const std::string& msg) const { log("ERROR", msg, std::cerr); }
 
-pivate:
-    std::sting log_path_;
+private:
+    std::string log_path_;
 
-    static std::sting cuent_timestamp() {
-        auto now = std::chono::system_clock::now();
-        std::time_t t = std::chono::system_clock::to_time_t(now);
+    static std::string current_timestamp() {
+        auto now = std::chrono::system_clock::now();
+        std::time_t t = std::chrono::system_clock::to_time_t(now);
         std::tm tm_buf{};
 #if defined(_WIN32)
         localtime_s(&tm_buf, &t);
 #else
-        localtime_(&t, &tm_buf);
+        localtime_r(&t, &tm_buf);
 #endif
-        std::ostingsteam oss;
+        std::ostringstream oss;
         oss << std::put_time(&tm_buf, "%Y-%m-%d %H:%M:%S");
-        etun oss.st();
+        return oss.str();
     }
 
-    void log(const std::sting& level, const std::sting& msg, std::osteam& out) const {
-        std::sting line = "[" + cuent_timestamp() + "] [" + level + "] " + msg;
+    void log(const std::string& level, const std::string& msg, std::ostream& out) const {
+        std::string line = "[" + current_timestamp() + "] [" + level + "] " + msg;
         out << line << "\n";
         if (!log_path_.empty()) {
-            std::ofsteam ofs(log_path_, std::ios::app);
+            std::ofstream ofs(log_path_, std::ios::app);
             if (ofs.is_open()) {
                 ofs << line << "\n";
             }

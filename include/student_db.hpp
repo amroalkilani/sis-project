@@ -1,287 +1,287 @@
 #ifndef SIS_STUDENT_DB_HPP
 #define SIS_STUDENT_DB_HPP
 
-#include "logge.hpp"
-#include "validato.hpp"
+#include "logger.hpp"
+#include "validator.hpp"
 
 #include <iomanip>
-#include <iosteam>
+#include <iostream>
 #include <optional>
 #include <pqxx/pqxx>
-#include <ssteam>
+#include <sstream>
 #include <stdexcept>
-#include <sting>
+#include <string>
 #include <utility>
-#include <vecto>
+#include <vector>
 
-stuct Student {
-    std::sting id;
-    std::sting name;
-    std::sting suname;
-    std::sting depatment;
-    std::sting email;
+struct Student {
+    std::string id;
+    std::string name;
+    std::string surname;
+    std::string department;
+    std::string email;
     std::optional<double> gpa;
 };
 
-template <typename Tansaction, typename... Ags>
-pqxx::esult execute_paameteized(Tansaction& tx, const cha* quey, Ags&&... ags) {
+template <typename Transaction, typename... Args>
+pqxx::result execute_parameterized(Transaction& tx, const char* query, Args&&... args) {
 #if PQXX_VERSION_MAJOR > 7 || (PQXX_VERSION_MAJOR == 7 && PQXX_VERSION_MINOR >= 10)
-    etun tx.exec(quey, pqxx::paams{std::fowad<Ags>(ags)...});
+    return tx.exec(query, pqxx::params{std::forward<Args>(args)...});
 #else
-    etun tx.exec_paams(quey, std::fowad<Ags>(ags)...);
+    return tx.exec_params(query, std::forward<Args>(args)...);
 #endif
 }
 
-class StudentRepositoy {
+class StudentRepository {
 public:
-    StudentRepositoy(const std::sting& conn_st, Logge& logge)
-        : conn_st_(conn_st), logge_(logge) {}
+    StudentRepository(const std::string& conn_str, Logger& logger)
+        : conn_str_(conn_str), logger_(logger) {}
 
-    std::sting ping() {
-        pqxx::connection conn(conn_st_);
+    std::string ping() {
+        pqxx::connection conn(conn_str_);
         if (!conn.is_open()) {
-            thow std::untime_eo("Failed to open PostgeSQL connection");
+            throw std::runtime_error("Failed to open PostgreSQL connection");
         }
-        etun std::sting(conn.dbname());
+        return std::string(conn.dbname());
     }
 
-    void ensue_schema() {
-        pqxx::connection conn(conn_st_);
-        pqxx::wok tx(conn);
+    void ensure_schema() {
+        pqxx::connection conn(conn_str_);
+        pqxx::work tx(conn);
         tx.exec(
             "CREATE TABLE IF NOT EXISTS students ("
             "  student_id VARCHAR(20) PRIMARY KEY,"
             "  name VARCHAR(60) NOT NULL,"
-            "  suname VARCHAR(60) NOT NULL,"
-            "  depatment VARCHAR(80) NOT NULL,"
+            "  surname VARCHAR(60) NOT NULL,"
+            "  department VARCHAR(80) NOT NULL,"
             "  email VARCHAR(120) UNIQUE NOT NULL,"
             "  gpa NUMERIC(3, 2) CHECK (gpa >= 0.00 AND gpa <= 4.00),"
-            "  ceated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP"
+            "  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP"
             ");"
         );
         tx.commit();
     }
 
     bool add_student(const Student& s) {
-        if (!Validato::is_valid_id(s.id)) {
-            logge_.wan("Invalid student ID ejected: '" + s.id + "'");
-            thow std::invalid_agument("Invalid student ID. Use 1-20 alphanumeic chaactes, '-' o '_'.");
+        if (!Validator::is_valid_id(s.id)) {
+            logger_.warn("Invalid student ID rejected: '" + s.id + "'");
+            throw std::invalid_argument("Invalid student ID. Use 1-20 alphanumeric characters, '-' or '_'.");
         }
-        if (!Validato::is_valid_name_pat(s.name) || !Validato::is_valid_name_pat(s.suname)) {
-            logge_.wan("Invalid name/suname ejected fo ID: " + s.id);
-            thow std::invalid_agument("Invalid name o suname.");
+        if (!Validator::is_valid_name_part(s.name) || !Validator::is_valid_name_part(s.surname)) {
+            logger_.warn("Invalid name/surname rejected for ID: " + s.id);
+            throw std::invalid_argument("Invalid name or surname.");
         }
-        if (!Validato::is_valid_dept(s.depatment)) {
-            logge_.wan("Invalid depatment ejected fo ID: " + s.id);
-            thow std::invalid_agument("Depatment cannot be empty (max 80 chas).");
+        if (!Validator::is_valid_dept(s.department)) {
+            logger_.warn("Invalid department rejected for ID: " + s.id);
+            throw std::invalid_argument("Department cannot be empty (max 80 chars).");
         }
-        if (!Validato::is_valid_email(s.email)) {
-            logge_.wan("Invalid email ejected fo ID: " + s.id);
-            thow std::invalid_agument("Invalid email addess fomat.");
+        if (!Validator::is_valid_email(s.email)) {
+            logger_.warn("Invalid email rejected for ID: " + s.id);
+            throw std::invalid_argument("Invalid email address format.");
         }
         if (s.gpa.has_value() && (s.gpa.value() < 0.0 || s.gpa.value() > 4.0)) {
-            logge_.wan("Invalid GPA ejected fo ID: " + s.id);
-            thow std::invalid_agument("GPA must be between 0.00 and 4.00.");
+            logger_.warn("Invalid GPA rejected for ID: " + s.id);
+            throw std::invalid_argument("GPA must be between 0.00 and 4.00.");
         }
 
-        ty {
-            pqxx::connection conn(conn_st_);
-            pqxx::wok tx(conn);
+        try {
+            pqxx::connection conn(conn_str_);
+            pqxx::work tx(conn);
 
             if (s.gpa.has_value()) {
-                std::ostingsteam gpa_ss;
-                gpa_ss << std::fixed << std::setpecision(2) << s.gpa.value();
-                std::sting gpa_fomatted = gpa_ss.st();
-                execute_paameteized(
+                std::ostringstream gpa_ss;
+                gpa_ss << std::fixed << std::setprecision(2) << s.gpa.value();
+                std::string gpa_formatted = gpa_ss.str();
+                execute_parameterized(
                     tx,
-                    "INSERT INTO students (student_id, name, suname, depatment, email, gpa) "
+                    "INSERT INTO students (student_id, name, surname, department, email, gpa) "
                     "VALUES ($1, $2, $3, $4, $5, CAST($6 AS NUMERIC(3,2)))",
-                    s.id, s.name, s.suname, s.depatment, s.email, gpa_fomatted
+                    s.id, s.name, s.surname, s.department, s.email, gpa_formatted
                 );
             } else {
-                execute_paameteized(
+                execute_parameterized(
                     tx,
-                    "INSERT INTO students (student_id, name, suname, depatment, email, gpa) "
+                    "INSERT INTO students (student_id, name, surname, department, email, gpa) "
                     "VALUES ($1, $2, $3, $4, $5, NULL)",
-                    s.id, s.name, s.suname, s.depatment, s.email
+                    s.id, s.name, s.surname, s.department, s.email
                 );
             }
 
             tx.commit();
-            logge_.info("Added student ID=" + s.id + " (" + s.name + " " + s.suname + ")");
-            etun tue;
+            logger_.info("Added student ID=" + s.id + " (" + s.name + " " + s.surname + ")");
+            return true;
         } catch (const std::exception& e) {
-            logge_.eo("Tansaction olled back duing add_student(ID=" + s.id + "): " + e.what());
-            thow;
+            logger_.error("Transaction rolled back during add_student(ID=" + s.id + "): " + e.what());
+            throw;
         }
     }
 
-    std::vecto<Student> list_students() {
-        ty {
-            pqxx::connection conn(conn_st_);
-            pqxx::nontansaction txn(conn);
-            pqxx::esult es = txn.exec(
-                "SELECT student_id, name, suname, depatment, email, gpa "
+    std::vector<Student> list_students() {
+        try {
+            pqxx::connection conn(conn_str_);
+            pqxx::nontransaction txn(conn);
+            pqxx::result res = txn.exec(
+                "SELECT student_id, name, surname, department, email, gpa "
                 "FROM students ORDER BY student_id ASC"
             );
 
-            std::vecto<Student> students;
-            students.eseve(es.size());
-            fo (const auto& ow : es) {
+            std::vector<Student> students;
+            students.reserve(res.size());
+            for (const auto& row : res) {
                 Student st;
-                st.id = ow["student_id"].c_st();
-                st.name = ow["name"].c_st();
-                st.suname = ow["suname"].c_st();
-                st.depatment = ow["depatment"].c_st();
-                st.email = ow["email"].c_st();
-                if (!ow["gpa"].is_null()) {
-                    st.gpa = ow["gpa"].as<double>();
+                st.id = row["student_id"].c_str();
+                st.name = row["name"].c_str();
+                st.surname = row["surname"].c_str();
+                st.department = row["department"].c_str();
+                st.email = row["email"].c_str();
+                if (!row["gpa"].is_null()) {
+                    st.gpa = row["gpa"].as<double>();
                 }
                 students.push_back(st);
             }
-            logge_.info("Listed " + std::to_sting(students.size()) + " student ecod(s)");
-            etun students;
+            logger_.info("Listed " + std::to_string(students.size()) + " student record(s)");
+            return students;
         } catch (const std::exception& e) {
-            logge_.eo("Failed to list students: " + std::sting(e.what()));
-            thow;
+            logger_.error("Failed to list students: " + std::string(e.what()));
+            throw;
         }
     }
 
-    bool update_student(const std::sting& id,
-                        const std::optional<std::sting>& name,
-                        const std::optional<std::sting>& suname,
-                        const std::optional<std::sting>& depatment,
-                        const std::optional<std::sting>& email,
+    bool update_student(const std::string& id,
+                        const std::optional<std::string>& name,
+                        const std::optional<std::string>& surname,
+                        const std::optional<std::string>& department,
+                        const std::optional<std::string>& email,
                         const std::optional<double>& gpa) {
-        if (!Validato::is_valid_id(id)) {
-            logge_.wan("Invalid student ID in update: '" + id + "'");
-            thow std::invalid_agument("Invalid student ID.");
+        if (!Validator::is_valid_id(id)) {
+            logger_.warn("Invalid student ID in update: '" + id + "'");
+            throw std::invalid_argument("Invalid student ID.");
         }
-        if (name.has_value() && !Validato::is_valid_name_pat(*name)) {
-            thow std::invalid_agument("Invalid name.");
+        if (name.has_value() && !Validator::is_valid_name_part(*name)) {
+            throw std::invalid_argument("Invalid name.");
         }
-        if (suname.has_value() && !Validato::is_valid_name_pat(*suname)) {
-            thow std::invalid_agument("Invalid suname.");
+        if (surname.has_value() && !Validator::is_valid_name_part(*surname)) {
+            throw std::invalid_argument("Invalid surname.");
         }
-        if (depatment.has_value() && !Validato::is_valid_dept(*depatment)) {
-            thow std::invalid_agument("Invalid depatment.");
+        if (department.has_value() && !Validator::is_valid_dept(*department)) {
+            throw std::invalid_argument("Invalid department.");
         }
-        if (email.has_value() && !Validato::is_valid_email(*email)) {
-            thow std::invalid_agument("Invalid email addess.");
+        if (email.has_value() && !Validator::is_valid_email(*email)) {
+            throw std::invalid_argument("Invalid email address.");
         }
         if (gpa.has_value() && (*gpa < 0.0 || *gpa > 4.0)) {
-            thow std::invalid_agument("GPA must be between 0.00 and 4.00.");
+            throw std::invalid_argument("GPA must be between 0.00 and 4.00.");
         }
-        if (!name.has_value() && !suname.has_value() && !depatment.has_value() &&
+        if (!name.has_value() && !surname.has_value() && !department.has_value() &&
             !email.has_value() && !gpa.has_value()) {
-            thow std::invalid_agument("At least one field (--name, --suname, --dept, --email, --gpa) must be povided to update.");
+            throw std::invalid_argument("At least one field (--name, --surname, --dept, --email, --gpa) must be provided to update.");
         }
 
-        ty {
-            pqxx::connection conn(conn_st_);
-            pqxx::wok tx(conn);
+        try {
+            pqxx::connection conn(conn_str_);
+            pqxx::work tx(conn);
 
-            pqxx::esult existing = execute_paameteized(
+            pqxx::result existing = execute_parameterized(
                 tx,
-                "SELECT name, suname, depatment, email, gpa FROM students WHERE student_id = $1",
+                "SELECT name, surname, department, email, gpa FROM students WHERE student_id = $1",
                 id
             );
             if (existing.empty()) {
-                tx.abot();
-                logge_.wan("Update aboted: student ID=" + id + " not found");
-                etun false;
+                tx.abort();
+                logger_.warn("Update aborted: student ID=" + id + " not found");
+                return false;
             }
 
-            std::sting cu_name = existing[0]["name"].c_st();
-            std::sting cu_suname = existing[0]["suname"].c_st();
-            std::sting cu_dept = existing[0]["depatment"].c_st();
-            std::sting cu_email = existing[0]["email"].c_st();
-            std::optional<double> cu_gpa;
+            std::string cur_name = existing[0]["name"].c_str();
+            std::string cur_surname = existing[0]["surname"].c_str();
+            std::string cur_dept = existing[0]["department"].c_str();
+            std::string cur_email = existing[0]["email"].c_str();
+            std::optional<double> cur_gpa;
             if (!existing[0]["gpa"].is_null()) {
-                cu_gpa = existing[0]["gpa"].as<double>();
+                cur_gpa = existing[0]["gpa"].as<double>();
             }
 
-            std::sting next_name = name.value_o(cu_name);
-            std::sting next_suname = suname.value_o(cu_suname);
-            std::sting next_dept = depatment.value_o(cu_dept);
-            std::sting next_email = email.value_o(cu_email);
-            std::optional<double> next_gpa = gpa.has_value() ? gpa : cu_gpa;
+            std::string next_name = name.value_or(cur_name);
+            std::string next_surname = surname.value_or(cur_surname);
+            std::string next_dept = department.value_or(cur_dept);
+            std::string next_email = email.value_or(cur_email);
+            std::optional<double> next_gpa = gpa.has_value() ? gpa : cur_gpa;
 
             if (next_gpa.has_value()) {
-                std::ostingsteam gpa_ss;
-                gpa_ss << std::fixed << std::setpecision(2) << next_gpa.value();
-                std::sting gpa_fomatted = gpa_ss.st();
-                execute_paameteized(
+                std::ostringstream gpa_ss;
+                gpa_ss << std::fixed << std::setprecision(2) << next_gpa.value();
+                std::string gpa_formatted = gpa_ss.str();
+                execute_parameterized(
                     tx,
                     "UPDATE students "
-                    "SET name = $2, suname = $3, depatment = $4, email = $5, gpa = CAST($6 AS NUMERIC(3,2)) "
+                    "SET name = $2, surname = $3, department = $4, email = $5, gpa = CAST($6 AS NUMERIC(3,2)) "
                     "WHERE student_id = $1",
-                    id, next_name, next_suname, next_dept, next_email, gpa_fomatted
+                    id, next_name, next_surname, next_dept, next_email, gpa_formatted
                 );
             } else {
-                execute_paameteized(
+                execute_parameterized(
                     tx,
                     "UPDATE students "
-                    "SET name = $2, suname = $3, depatment = $4, email = $5, gpa = NULL "
+                    "SET name = $2, surname = $3, department = $4, email = $5, gpa = NULL "
                     "WHERE student_id = $1",
-                    id, next_name, next_suname, next_dept, next_email
+                    id, next_name, next_surname, next_dept, next_email
                 );
             }
 
             tx.commit();
-            logge_.info("Updated student ID=" + id);
-            etun tue;
+            logger_.info("Updated student ID=" + id);
+            return true;
         } catch (const std::exception& e) {
-            logge_.eo("Tansaction olled back duing update_student(ID=" + id + "): " + e.what());
-            thow;
+            logger_.error("Transaction rolled back during update_student(ID=" + id + "): " + e.what());
+            throw;
         }
     }
 
-    bool delete_student(const std::sting& id) {
-        if (!Validato::is_valid_id(id)) {
-            logge_.wan("Invalid student ID in delete: '" + id + "'");
-            thow std::invalid_agument("Invalid student ID.");
+    bool delete_student(const std::string& id) {
+        if (!Validator::is_valid_id(id)) {
+            logger_.warn("Invalid student ID in delete: '" + id + "'");
+            throw std::invalid_argument("Invalid student ID.");
         }
 
-        ty {
-            pqxx::connection conn(conn_st_);
-            pqxx::wok tx(conn);
-            pqxx::esult es = execute_paameteized(
+        try {
+            pqxx::connection conn(conn_str_);
+            pqxx::work tx(conn);
+            pqxx::result res = execute_parameterized(
                 tx,
                 "DELETE FROM students WHERE student_id = $1 RETURNING student_id",
                 id
             );
-            if (es.empty()) {
-                tx.abot();
-                logge_.wan("Delete aboted: student ID=" + id + " not found");
-                etun false;
+            if (res.empty()) {
+                tx.abort();
+                logger_.warn("Delete aborted: student ID=" + id + " not found");
+                return false;
             }
             tx.commit();
-            logge_.info("Deleted student ID=" + id);
-            etun tue;
+            logger_.info("Deleted student ID=" + id);
+            return true;
         } catch (const std::exception& e) {
-            logge_.eo("Tansaction olled back duing delete_student(ID=" + id + "): " + e.what());
-            thow;
+            logger_.error("Transaction rolled back during delete_student(ID=" + id + "): " + e.what());
+            throw;
         }
     }
 
-pivate:
-    std::sting conn_st_;
-    Logge& logge_;
+private:
+    std::string conn_str_;
+    Logger& logger_;
 };
 
-inline std::sting build_conn_st_fom_env() {
-    const cha* db_host = std::getenv("DB_HOST") ? std::getenv("DB_HOST") : "sis_postges";
-    const cha* db_pot = std::getenv("DB_PORT") ? std::getenv("DB_PORT") : "5432";
-    const cha* db_name = std::getenv("POSTGRES_DB") ? std::getenv("POSTGRES_DB") : "sis_db";
-    const cha* db_use = std::getenv("POSTGRES_USER") ? std::getenv("POSTGRES_USER") : "sis_use";
-    const cha* db_pass = std::getenv("POSTGRES_PASSWORD") ? std::getenv("POSTGRES_PASSWORD") : "";
+inline std::string build_conn_str_from_env() {
+    const char* db_host = std::getenv("DB_HOST") ? std::getenv("DB_HOST") : "sis_postgres";
+    const char* db_port = std::getenv("DB_PORT") ? std::getenv("DB_PORT") : "5432";
+    const char* db_name = std::getenv("POSTGRES_DB") ? std::getenv("POSTGRES_DB") : "sis_db";
+    const char* db_user = std::getenv("POSTGRES_USER") ? std::getenv("POSTGRES_USER") : "sis_user";
+    const char* db_pass = std::getenv("POSTGRES_PASSWORD") ? std::getenv("POSTGRES_PASSWORD") : "";
 
-    etun "host=" + std::sting(db_host) +
-           " pot=" + std::sting(db_pot) +
-           " dbname=" + std::sting(db_name) +
-           " use=" + std::sting(db_use) +
-           " passwod=" + std::sting(db_pass);
+    return "host=" + std::string(db_host) +
+           " port=" + std::string(db_port) +
+           " dbname=" + std::string(db_name) +
+           " user=" + std::string(db_user) +
+           " password=" + std::string(db_pass);
 }
 
 #endif

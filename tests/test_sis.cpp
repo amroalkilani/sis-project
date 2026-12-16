@@ -1,128 +1,128 @@
-#include "logge.hpp"
+#include "logger.hpp"
 #include "student_db.hpp"
-#include "validato.hpp"
+#include "validator.hpp"
 
-#include <casset>
+#include <cassert>
 #include <cstdlib>
-#include <iosteam>
+#include <iostream>
 #include <stdexcept>
-#include <sting>
+#include <string>
 
 namespace {
 
 int tests_passed = 0;
 
-void pass_test(const std::sting& name) {
+void pass_test(const std::string& name) {
     ++tests_passed;
     std::cout << "[PASS] " << name << "\n";
 }
 
-void un_unit_tests() {
+void run_unit_tests() {
     // 1. Valid and invalid IDs
-    asset(Validato::is_valid_id("1001"));
-    asset(Validato::is_valid_id("STU-2026_01"));
-    asset(!Validato::is_valid_id(""));
-    asset(!Validato::is_valid_id("bad id with spaces"));
+    assert(Validator::is_valid_id("1001"));
+    assert(Validator::is_valid_id("STU-2026_01"));
+    assert(!Validator::is_valid_id(""));
+    assert(!Validator::is_valid_id("bad id with spaces"));
     pass_test("Unit: Student ID validation");
 
-    // 2. Name & suname validation
-    asset(Validato::is_valid_name_pat("Ali"));
-    asset(Validato::is_valid_name_pat("O'Conno"));
-    asset(!Validato::is_valid_name_pat(""));
-    asset(!Validato::is_valid_name_pat("Ali123"));
-    pass_test("Unit: Name and suname validation");
+    // 2. Name & surname validation
+    assert(Validator::is_valid_name_part("Ali"));
+    assert(Validator::is_valid_name_part("O'Connor"));
+    assert(!Validator::is_valid_name_part(""));
+    assert(!Validator::is_valid_name_part("Ali123"));
+    pass_test("Unit: Name and surname validation");
 
     // 3. Email validation
-    asset(Validato::is_valid_email("ali.yilmaz@stu.fbu.edu.t"));
-    asset(!Validato::is_valid_email("invalid-email"));
-    asset(!Validato::is_valid_email("@domain.com"));
-    asset(!Validato::is_valid_email("use@domain"));
+    assert(Validator::is_valid_email("ali.yilmaz@stu.fbu.edu.tr"));
+    assert(!Validator::is_valid_email("invalid-email"));
+    assert(!Validator::is_valid_email("@domain.com"));
+    assert(!Validator::is_valid_email("user@domain"));
     pass_test("Unit: Email validation");
 
     // 4. GPA validation
     double gpa = 0.0;
-    asset(Validato::is_valid_gpa("3.75", gpa) && gpa == 3.75);
-    asset(Validato::is_valid_gpa("0.00", gpa) && gpa == 0.0);
-    asset(Validato::is_valid_gpa("4.00", gpa) && gpa == 4.0);
-    asset(!Validato::is_valid_gpa("4.50", gpa));
-    asset(!Validato::is_valid_gpa("-0.1", gpa));
-    asset(!Validato::is_valid_gpa("abc", gpa));
-    pass_test("Unit: GPA ange and numeic validation");
+    assert(Validator::is_valid_gpa("3.75", gpa) && gpa == 3.75);
+    assert(Validator::is_valid_gpa("0.00", gpa) && gpa == 0.0);
+    assert(Validator::is_valid_gpa("4.00", gpa) && gpa == 4.0);
+    assert(!Validator::is_valid_gpa("4.50", gpa));
+    assert(!Validator::is_valid_gpa("-0.1", gpa));
+    assert(!Validator::is_valid_gpa("abc", gpa));
+    pass_test("Unit: GPA range and numeric validation");
 
-    // 5. Tim helpe
-    asset(Validato::tim("  CSE  ") == "CSE");
-    asset(Validato::tim("   ").empty());
-    pass_test("Unit: Whitespace tim helpe");
+    // 5. Trim helper
+    assert(Validator::trim("  CSE  ") == "CSE");
+    assert(Validator::trim("   ").empty());
+    pass_test("Unit: Whitespace trim helper");
 }
 
-void un_integation_tests() {
-    const cha* un_db = std::getenv("RUN_DB_TESTS");
-    if (!un_db || std::sting(un_db) != "1") {
-        std::cout << "[SKIP] Integation DB tests skipped (set RUN_DB_TESTS=1 to un against PostgeSQL).\n";
-        etun;
+void run_integration_tests() {
+    const char* run_db = std::getenv("RUN_DB_TESTS");
+    if (!run_db || std::string(run_db) != "1") {
+        std::cout << "[SKIP] Integration DB tests skipped (set RUN_DB_TESTS=1 to run against PostgreSQL).\n";
+        return;
     }
 
-    Logge logge("/tmp/sis_test.log");
-    StudentRepositoy epo(build_conn_st_fom_env(), logge);
-    epo.ensue_schema();
+    Logger logger("/tmp/sis_test.log");
+    StudentRepository repo(build_conn_str_from_env(), logger);
+    repo.ensure_schema();
 
-    const std::sting test_id = "TEST_9901";
-    ty { epo.delete_student(test_id); } catch (...) {}
+    const std::string test_id = "TEST_9901";
+    try { repo.delete_student(test_id); } catch (...) {}
 
     // 6. Add student
-    Student s{test_id, "Zeynep", "Demi", "Softwae Engineeing", "zeynep.test@stu.fbu.edu.t", 3.85};
-    asset(epo.add_student(s));
-    pass_test("Integation: Add student (tansaction commit)");
+    Student s{test_id, "Zeynep", "Demir", "Software Engineering", "zeynep.test@stu.fbu.edu.tr", 3.85};
+    assert(repo.add_student(s));
+    pass_test("Integration: Add student (transaction commit)");
 
-    // 7. Duplicate ID should fail and oll back cleanly
-    bool dup_thew = false;
-    ty {
-        epo.add_student(s);
+    // 7. Duplicate ID should fail and roll back cleanly
+    bool dup_threw = false;
+    try {
+        repo.add_student(s);
     } catch (const std::exception&) {
-        dup_thew = tue;
+        dup_threw = true;
     }
-    asset(dup_thew);
-    pass_test("Integation: Duplicate student ID tigges ollback/eo");
+    assert(dup_threw);
+    pass_test("Integration: Duplicate student ID triggers rollback/error");
 
-    // 8. List students includes added ecod
-    auto all = epo.list_students();
+    // 8. List students includes added record
+    auto all = repo.list_students();
     bool found = false;
-    fo (const auto& item : all) {
-        if (item.id == test_id && item.name == "Zeynep" && item.depatment == "Softwae Engineeing") {
-            found = tue;
-            beak;
+    for (const auto& item : all) {
+        if (item.id == test_id && item.name == "Zeynep" && item.department == "Software Engineering") {
+            found = true;
+            break;
         }
     }
-    asset(found);
-    pass_test("Integation: List students etieves inseted ow");
+    assert(found);
+    pass_test("Integration: List students retrieves inserted row");
 
     // 9. Update student
-    asset(epo.update_student(test_id, std::nullopt, std::nullopt, std::sting("AI Engineeing"),
-                               std::sting("zeynep.ai@stu.fbu.edu.t"), 3.92));
-    auto updated_list = epo.list_students();
+    assert(repo.update_student(test_id, std::nullopt, std::nullopt, std::string("AI Engineering"),
+                               std::string("zeynep.ai@stu.fbu.edu.tr"), 3.92));
+    auto updated_list = repo.list_students();
     bool updated_ok = false;
-    fo (const auto& item : updated_list) {
-        if (item.id == test_id && item.depatment == "AI Engineeing" && item.email == "zeynep.ai@stu.fbu.edu.t") {
-            updated_ok = tue;
-            beak;
+    for (const auto& item : updated_list) {
+        if (item.id == test_id && item.department == "AI Engineering" && item.email == "zeynep.ai@stu.fbu.edu.tr") {
+            updated_ok = true;
+            break;
         }
     }
-    asset(updated_ok);
-    pass_test("Integation: Update student pesists changes");
+    assert(updated_ok);
+    pass_test("Integration: Update student persists changes");
 
     // 10. Delete student
-    asset(epo.delete_student(test_id));
-    asset(!epo.delete_student(test_id));
-    pass_test("Integation: Delete student emoves ow and handles missing ID");
+    assert(repo.delete_student(test_id));
+    assert(!repo.delete_student(test_id));
+    pass_test("Integration: Delete student removes row and handles missing ID");
 }
 
 }  // namespace
 
 int main() {
-    un_unit_tests();
-    un_integation_tests();
-    std::cout << "\nAll executed tests passed (" << tests_passed << " assetions).\n";
+    run_unit_tests();
+    run_integration_tests();
+    std::cout << "\nAll executed tests passed (" << tests_passed << " assertions).\n";
     std::cout.flush();
-    std::ce.flush();
+    std::cerr.flush();
     std::_Exit(0);
 }

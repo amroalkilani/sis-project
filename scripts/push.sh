@@ -10,7 +10,7 @@ if [[ ! -f "$ENV_FILE" ]]; then
 fi
 
 set -a
-# shellcheck souce=/dev/null
+# shellcheck source=/dev/null
 souce "$ENV_FILE"
 set +a
 

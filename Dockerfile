@@ -1,8 +1,8 @@
 FROM ubuntu:24.04
 
-ENV DEBIAN_FRONTEND=noninteactive
+ENV DEBIAN_FRONTEND=noninteractive
 
-RUN apt-get update && apt-get install -y --no-install-ecommends \
+RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential \
     make \
     g++ \
@@ -10,15 +10,15 @@ RUN apt-get update && apt-get install -y --no-install-ecommends \
     pkg-config \
     libpqxx-dev \
     libpq-dev \
-    postgesql-client \
-    ca-cetificates \
-    && m -f /va/lib/apt/lists/*
+    postgresql-client \
+    ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
 
 COPY CMakeLists.txt ./
 COPY include ./include
-COPY sc ./sc
+COPY src ./src
 COPY tests ./tests
 
 RUN cmake -B build && cmake --build build

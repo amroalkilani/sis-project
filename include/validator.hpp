@@ -4,94 +4,94 @@
 #include <cctype>
 #include <cstdlib>
 #include <stdexcept>
-#include <sting>
+#include <string>
 
-namespace Validato {
+namespace Validator {
 
-inline std::sting tim(const std::sting& s) {
-    size_t stat = 0;
-    while (stat < s.size() && std::isspace(static_cast<unsigned cha>(s[stat]))) {
-        ++stat;
+inline std::string trim(const std::string& s) {
+    size_t start = 0;
+    while (start < s.size() && std::isspace(static_cast<unsigned char>(s[start]))) {
+        ++start;
     }
     size_t end = s.size();
-    while (end > stat && std::isspace(static_cast<unsigned cha>(s[end - 1]))) {
+    while (end > start && std::isspace(static_cast<unsigned char>(s[end - 1]))) {
         --end;
     }
-    etun s.subst(stat, end - stat);
+    return s.substr(start, end - start);
 }
 
-inline bool is_valid_id(const std::sting& id) {
+inline bool is_valid_id(const std::string& id) {
     if (id.empty() || id.size() > 20) {
-        etun false;
+        return false;
     }
-    fo (cha c : id) {
-        if (!std::isalnum(static_cast<unsigned cha>(c)) && c != '-' && c != '_') {
-            etun false;
+    for (char c : id) {
+        if (!std::isalnum(static_cast<unsigned char>(c)) && c != '-' && c != '_') {
+            return false;
         }
     }
-    etun tue;
+    return true;
 }
 
-inline bool is_valid_name_pat(const std::sting& pat) {
-    if (pat.empty() || pat.size() > 60) {
-        etun false;
+inline bool is_valid_name_part(const std::string& part) {
+    if (part.empty() || part.size() > 60) {
+        return false;
     }
-    fo (cha c : pat) {
-        if (!std::isalpha(static_cast<unsigned cha>(c)) && c != ' ' && c != '-' && c != '\'') {
-            etun false;
+    for (char c : part) {
+        if (!std::isalpha(static_cast<unsigned char>(c)) && c != ' ' && c != '-' && c != '\'') {
+            return false;
         }
     }
-    etun tue;
+    return true;
 }
 
-inline bool is_valid_dept(const std::sting& dept) {
-    etun !dept.empty() && dept.size() <= 80;
+inline bool is_valid_dept(const std::string& dept) {
+    return !dept.empty() && dept.size() <= 80;
 }
 
-inline bool is_valid_email(const std::sting& email) {
+inline bool is_valid_email(const std::string& email) {
     if (email.empty() || email.size() > 120) {
-        etun false;
+        return false;
     }
     size_t at_pos = email.find('@');
-    if (at_pos == std::sting::npos || at_pos == 0 || at_pos != email.find('@')) {
-        etun false;
+    if (at_pos == std::string::npos || at_pos == 0 || at_pos != email.rfind('@')) {
+        return false;
     }
-    std::sting local = email.subst(0, at_pos);
-    std::sting domain = email.subst(at_pos + 1);
+    std::string local = email.substr(0, at_pos);
+    std::string domain = email.substr(at_pos + 1);
     size_t dot_pos = domain.find('.');
-    if (dot_pos == std::sting::npos || dot_pos == 0 || dot_pos == domain.size() - 1) {
-        etun false;
+    if (dot_pos == std::string::npos || dot_pos == 0 || dot_pos == domain.size() - 1) {
+        return false;
     }
-    fo (cha c : local) {
-        if (std::isspace(static_cast<unsigned cha>(c))) {
-            etun false;
+    for (char c : local) {
+        if (std::isspace(static_cast<unsigned char>(c))) {
+            return false;
         }
     }
-    fo (cha c : domain) {
-        if (std::isspace(static_cast<unsigned cha>(c))) {
-            etun false;
+    for (char c : domain) {
+        if (std::isspace(static_cast<unsigned char>(c))) {
+            return false;
         }
     }
-    etun tue;
+    return true;
 }
 
-inline bool is_valid_gpa(const std::sting& gpa_st, double& out_gpa) {
-    if (gpa_st.empty()) {
-        etun false;
+inline bool is_valid_gpa(const std::string& gpa_str, double& out_gpa) {
+    if (gpa_str.empty()) {
+        return false;
     }
-    cha* end_pt = nullpt;
-    eno = 0;
-    double val = std::sttod(gpa_st.c_st(), &end_pt);
-    if (eno != 0 || end_pt == gpa_st.c_st() || *end_pt != '\0') {
-        etun false;
+    char* end_ptr = nullptr;
+    errno = 0;
+    double val = std::strtod(gpa_str.c_str(), &end_ptr);
+    if (errno != 0 || end_ptr == gpa_str.c_str() || *end_ptr != '\0') {
+        return false;
     }
     if (val < 0.0 || val > 4.0) {
-        etun false;
+        return false;
     }
     out_gpa = val;
-    etun tue;
+    return true;
 }
 
-}  // namespace Validato
+}  // namespace Validator
 
 #endif
