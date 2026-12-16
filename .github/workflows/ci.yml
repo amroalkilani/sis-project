@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+      - develop
+      - "feature/**"
+  pull_request:
+    branches:
+      - main
+      - develop
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: sis_db
+          POSTGRES_USER: sis_user
+          POSTGRES_PASSWORD: ci_test_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U sis_user -d sis_db"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install build and lint dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends \
+            cmake g++ pkg-config libpqxx-dev shellcheck
+
+      - name: Check Bash scripts
+        run: |
+          bash -n scripts/*.sh
+          shellcheck scripts/*.sh
+
+      - name: Configure and build
+        run: |
+          cmake -S . -B build
+          cmake --build build --parallel
+
+      - name: Run unit and PostgreSQL integration tests
+        env:
+          DB_HOST: 127.0.0.1
+          POSTGRES_DB: sis_db
+          POSTGRES_USER: sis_user
+          POSTGRES_PASSWORD: ci_test_password
+          RUN_DB_TESTS: "1"
+        run: ctest --test-dir build --output-on-failure
